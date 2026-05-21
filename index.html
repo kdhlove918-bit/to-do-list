@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>갓생 플래너 & 스마트 투두리스트</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts (Noto Sans KR & Inter) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans KR', sans-serif;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        .glass {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .dark .glass {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        /* 스크롤바 디자인 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #475569;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-300">
+
+    <!-- 상단 대시보드 헤더 -->
+    <header class="sticky top-0 z-40 border-b border-slate-200/80 dark:border-slate-800/80 glass transition-colors duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-20 flex items-center justify-between">
+            <div class="flex items-center space-x-3.5">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-500 to-violet-600 flex items-center justify-center text-white shadow-lg shadow-indigo-500/20">
+                    <i class="fa-solid fa-crown text-xl animate-pulse"></i>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-xl tracking-tight bg-gradient-to-r from-indigo-600 to-violet-500 bg-clip-text text-transparent dark:from-indigo-400 dark:to-violet-300">GOD-LIFE PLANNER</h1>
+                    <p class="text-[11px] font-medium text-slate-400 uppercase tracking-widest">Master Your Daily Routine</p>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-3">
+                <!-- 오늘 날짜 정보 -->
+                <div class="hidden lg:flex flex-col items-end mr-2">
+                    <span id="header-date" class="text-sm font-semibold text-slate-700 dark:text-slate-300"></span>
+                    <span id="header-dday-info" class="text-[11px] text-indigo-500 font-medium">오늘도 멋진 하루를 가꿔나가요!</span>
+                </div>
+                
+                <!-- 테마 전환 토글 -->
+                <button id="dark-mode-toggle" class="w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all duration-200">
+                    <i class="fa-solid fa-moon dark:hidden text-lg"></i>
+                    <i class="fa-solid fa-sun hidden dark:block text-amber-500 text-lg"></i>
+                </button>
+
+                <!-- 데이터 관리 모달 트리거 -->
+                <button id="backup-menu-btn" class="w-10 h-10 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all duration-200" title="데이터 관리">
+                    <i class="fa-solid fa-database text-lg"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 콘텐츠 레이아웃 -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- 왼쪽 사이드바 (타이어, 대시보드, 습관관리) -->
+        <div class="lg:col-span-4 space-y-6">
+            
+            <!-- 1. 뽀모도로 포커스 타이머 -->
+            <div class="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800/80 shadow-md relative overflow-hidden transition-colors duration-300">
+                <div class="absolute -top-10 -right-10 w-24 h-24 bg-red-500/5 dark:bg-red-500/10 rounded-full blur-xl"></div>
+                <h3 class="font-bold text-slate-800 dark:text-white mb-4 flex items-center justify-between">
+                    <span class="flex items-center"><i class="fa-solid fa-stopwatch mr-2 text-rose-500"></i> 포커스 뽀모도로</span>
+                    <span id="timer-status-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400 font-semibold">집중 시간</span>
+                </h3>
+                
+                <div class="text-center py-4">
+                    <div id="timer-display" class="text-5xl font-black tracking-wider text-slate-800 dark:text-white font-mono">25:00</div>
+                    
+                    <div class="flex justify-center space-x-1.5 mt-4">
+                        <button id="mode-work" class="px-3 py-1 text-xs rounded-lg font-bold bg-rose-500 text-white transition">집중 (25m)</button>
+                        <button id="mode-break" class="px-3 py-1 text-xs rounded-lg font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 transition">휴식 (5m)</button>
+                    </div>
+
+                    <div class="flex justify-center space-x-3 mt-6">
+                        <button id="timer-start" class="w-11 h-11 rounded-full bg-rose-500 hover:bg-rose-600 text-white flex items-center justify-center shadow-lg shadow-rose-500/20 transition-all">
+                            <i class="fa-solid fa-play"></i>
+                        </button>
+                        <button id="timer-pause" class="w-11 h-11 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center hover:bg-slate-300 transition-all hidden">
+                            <i class="fa-solid fa-pause"></i>
+                        </button>
+                        <button id="timer-reset" class="w-11 h-11 rounded-full bg-slate-100 dark:bg-slate-800/50 text-slate-500 dark:text-slate-400 flex items-center justify-center hover:bg-slate-200 dark:hover:bg-slate-800 transition-all">
+                            <i class="fa-solid fa-arrow-rotate-left"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. 오늘 하루 달성률 통계 -->
+            <div class="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800/80 shadow-md transition-colors duration-300">
+                <h3 class="font-bold text-slate-800 dark:text-white mb-4 flex items-center">
+                    <i class="fa-solid fa-chart-line mr-2 text-indigo-500"></i> 실시간 진행 상태
+                </h3>
+                
+                <div class="space-y-4">
+                    <div>
+                        <div class="flex justify-between text-xs font-semibold mb-1.5 text-slate-500 dark:text-slate-400">
+                            <span>전체 달성률</span>
+                            <span id="progress-percent-txt">0%</span>
+                        </div>
+                        <div class="w-full h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                            <div id="progress-bar-fill" class="h-full bg-gradient-to-r from-indigo-500 to-violet-600 transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2 text-center pt-2">
+                        <div class="bg-slate-50 dark:bg-slate-800/40 p-2.5 rounded-xl">
+                            <span class="text-[10px] text-slate-400 font-medium">대기중</span>
+                            <p id="stats-active" class="text-base font-bold text-slate-700 dark:text-slate-300 mt-0.5">0</p>
+                        </div>
+                        <div class="bg-slate-50 dark:bg-slate-800/40 p-2.5 rounded-xl">
+                            <span class="text-[10px] text-slate-400 font-medium">완료됨</span>
+                            <p id="stats-completed" class="text-base font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">0</p>
+                        </div>
+                        <div class="bg-slate-50 dark:bg-slate-800/40 p-2.5 rounded-xl">
+                            <span class="text-[10px] text-slate-400 font-medium">총 할 일</span>
+                            <p id="stats-total" class="text-base font-bold text-slate-700 dark:text-slate-300 mt-0.5">0</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. 일일 해빗 트래커 (습관 관리) -->
+            <div class="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800/80 shadow-md transition-colors duration-300">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-bold text-slate-800 dark:text-white flex items-center">
+                        <i class="fa-solid fa-wand-magic-sparkles mr-2 text-indigo-500"></i> 데일리 해빗 루틴
+                    </h3>
+                    <button id="add-habit-btn" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+                        + 루틴 추가
+                    </button>
+                </div>
+                
+                <div id="habits-list" class="space-y-3.5">
+                    <!-- 습관 아이템 동적 주입 -->
+                </div>
+            </div>
+
+        </div>
+
+        <!-- 오른쪽 메인 영역 (투두 생성 및 목록 관리) -->
+        <div class="lg:col-span-8 space-y-6">
+            
+            <!-- 할 일 등록 폼 -->
+            <div class="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800/80 shadow-md transition-colors duration-300">
+                <h3 class="font-bold text-slate-800 dark:text-white mb-4 flex items-center">
+                    <i class="fa-solid fa-plus-minus mr-2 text-indigo-500"></i> 새로운 미션 생성
+                </h3>
+                <form id="todo-form" class="space-y-4">
+                    <div class="relative">
+                        <input type="text" id="todo-input" placeholder="오늘 달성할 목표나 할 일을 상세히 적어주세요..." required
+                               class="w-full pl-4 pr-12 py-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white dark:focus:bg-slate-900 transition-all text-sm font-medium">
+                        <button type="submit" class="absolute right-2 top-2 w-10 h-10 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center transition shadow-md shadow-indigo-500/10">
+                            <i class="fa-solid fa-arrow-up text-sm"></i>
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <!-- 카테고리 -->
+                        <div class="flex items-center space-x-2 bg-slate-50 dark:bg-slate-800/50 px-3.5 py-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
+                            <i class="fa-solid fa-tag text-slate-400 text-sm"></i>
+                            <select id="todo-category" class="bg-transparent text-xs font-semibold focus:outline-none cursor-pointer w-full text-slate-600 dark:text-slate-300">
+                                <option value="업무">업무 💼</option>
+                                <option value="공부">공부 📖</option>
+                                <option value="일상">일상 🏠</option>
+                                <option value="건강">건강 🏃‍♀️</option>
+                                <option value="쇼핑">쇼핑 🛒</option>
+                            </select>
+                        </div>
+
+                        <!-- 중요도 -->
+                        <div class="flex items-center space-x-2 bg-slate-50 dark:bg-slate-800/50 px-3.5 py-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
+                            <i class="fa-solid fa-fire text-amber-500 text-sm"></i>
+                            <select id="todo-priority" class="bg-transparent text-xs font-semibold focus:outline-none cursor-pointer w-full text-slate-600 dark:text-slate-300">
+                                <option value="high">우선순위: 높음 🔥</option>
+                                <option value="normal" selected>우선순위: 보통 ⚡</option>
+                                <option value="low">우선순위: 낮음 💤</option>
+                            </select>
+                        </div>
+
+                        <!-- 마감일 -->
+                        <div class="flex items-center space-x-2 bg-slate-50 dark:bg-slate-800/50 px-3.5 py-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
+                            <i class="fa-solid fa-calendar-day text-slate-400 text-sm"></i>
+                            <input type="date" id="todo-duedate" class="bg-transparent text-xs font-semibold focus:outline-none cursor-pointer w-full text-slate-600 dark:text-slate-300">
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- 할 일 목록 & 정렬 컨트롤러 -->
+            <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800/80 shadow-md overflow-hidden transition-colors duration-300">
+                <div class="p-6 border-b border-slate-100 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-900/40 space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <!-- 검색 -->
+                        <div class="relative flex-grow max-w-md">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-xs"></i>
+                            <input type="text" id="search-input" placeholder="할 일 키워드 검색..." 
+                                   class="w-full pl-9 pr-4 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500">
+                        </div>
+
+                        <!-- 정렬 -->
+                        <div class="flex items-center space-x-2 self-end">
+                            <span class="text-[11px] font-semibold text-slate-400"><i class="fa-solid fa-sort mr-1"></i> 정렬 기준</span>
+                            <select id="sort-select" class="text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 px-2.5 py-1.5 rounded-lg focus:outline-none font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
+                                <option value="dueDate">마감일 가까운 순</option>
+                                <option value="priority">우선순위 높은 순</option>
+                                <option value="created">생성일 최신 순</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- 탭 필터 -->
+                    <div class="flex flex-wrap items-center gap-2 pt-2">
+                        <button data-tab="all" class="tab-btn text-xs font-bold px-3.5 py-2 rounded-xl transition bg-indigo-600 text-white shadow-md shadow-indigo-500/10">전체보기</button>
+                        <button data-tab="active" class="tab-btn text-xs font-bold px-3.5 py-2 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">진행 중</button>
+                        <button data-tab="completed" class="tab-btn text-xs font-bold px-3.5 py-2 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition">달성 완료</button>
+                    </div>
+                </div>
+
+                <!-- 할 일 실제 리스트 -->
+                <div class="p-6">
+                    <ul id="todo-list" class="divide-y divide-slate-100 dark:divide-slate-800 space-y-4 max-h-[500px] overflow-y-auto pr-1">
+                        <!-- 할 일 항목 동적 렌더링 -->
+                    </ul>
+
+                    <!-- 빈 상태 안내 -->
+                    <div id="empty-state" class="hidden py-16 flex flex-col items-center justify-center text-center">
+                        <div class="w-16 h-16 rounded-full bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-indigo-500 mb-4 shadow-inner">
+                            <i class="fa-solid fa-face-smile text-2xl"></i>
+                        </div>
+                        <h4 class="text-sm font-bold text-slate-700 dark:text-slate-300">오늘 완료해야 할 계획이 비어있습니다</h4>
+                        <p class="text-xs text-slate-400 mt-1">위의 입력창에 오늘 해낼 특별한 미션을 추가해 주세요!</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 성찰 & 하루 일지 기록 -->
+            <div class="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800/80 shadow-md transition-colors duration-300">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <h3 class="font-bold text-slate-800 dark:text-white flex items-center">
+                        <i class="fa-solid fa-heart mr-2 text-rose-500 animate-pulse"></i> 감정 아카이빙 & 플래너 일지
+                    </h3>
+                    
+                    <!-- 감정 상태 스티커 -->
+                    <div class="flex items-center space-x-1" id="mood-selector">
+                        <button data-mood="excited" class="mood-btn w-8 h-8 rounded-lg text-lg flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="최고!">🤩</button>
+                        <button data-mood="happy" class="mood-btn w-8 h-8 rounded-lg text-lg flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="행복">😊</button>
+                        <button data-mood="neutral" class="mood-btn w-8 h-8 rounded-lg text-lg flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 transition bg-slate-100 dark:bg-slate-800" title="평온">😐</button>
+                        <button data-mood="tired" class="mood-btn w-8 h-8 rounded-lg text-lg flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="피곤">😴</button>
+                        <button data-mood="sad" class="mood-btn w-8 h-8 rounded-lg text-lg flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="우울">😢</button>
+                    </div>
+                </div>
+
+                <textarea id="daily-journal" rows="3" placeholder="오늘 목표를 달성하며 느낀 특별한 감정이나 깨달음을 남겨보세요..." 
+                          class="w-full text-sm p-4 rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none transition-all"></textarea>
+                
+                <div class="flex justify-between items-center mt-3">
+                    <span id="journal-saved-status" class="text-[11px] text-slate-400 font-medium">마지막 저장: 없음</span>
+                    <button id="save-journal-btn" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-xl shadow-lg shadow-indigo-500/10 transition flex items-center">
+                        <i class="fa-regular fa-floppy-disk mr-1.5"></i> 오늘의 플래너 기록 보관
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- [데이터 백업 / 복구 모달 창] -->
+    <div id="backup-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm hidden">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 max-w-md w-full p-6 m-4 shadow-2xl transition-all">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-slate-800 dark:text-white flex items-center">
+                    <i class="fa-solid fa-cloud-arrow-up mr-2 text-indigo-500"></i> 데이터 관리 & 백업
+                </h3>
+                <button id="close-modal-btn" class="text-slate-400 hover:text-slate-600 dark:hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            
+            <p class="text-xs text-slate-400 mb-4 leading-relaxed">로컬에 저장된 할 일 및 습관 데이터를 다운로드하여 백업하거나, 외부 백업 파일을 불러와 복원할 수 있습니다.</p>
+
+            <div class="space-y-3">
+                <button id="export-btn" class="w-full py-3 bg-slate-50 dark:bg-slate-800/50 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-xl transition flex items-center justify-center">
+                    <i class="fa-solid fa-download mr-2"></i> 내 데이터 백업하기 (.json)
+                </button>
+                
+                <div class="relative">
+                    <input type="file" id="import-file" class="hidden" accept=".json">
+                    <button id="import-trigger-btn" class="w-full py-3 bg-indigo-50 dark:bg-indigo-950/30 hover:bg-indigo-100 dark:hover:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 text-xs font-semibold rounded-xl border border-indigo-100 dark:border-indigo-900/50 transition flex items-center justify-center">
+                        <i class="fa-solid fa-upload mr-2"></i> 백업 데이터 복구하기
+                    </button>
+                </div>
+
+                <div class="pt-2 border-t border-slate-100 dark:border-slate-800 mt-4">
+                    <button id="reset-all-btn" class="w-full py-2 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/20 text-[11px] font-semibold rounded-xl transition">
+                        ⚠️ 초기 샘플 데이터로 리셋하기
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 푸터 -->
+    <footer class="mt-12 py-8 border-t border-slate-200 dark:border-slate-900 text-center text-[11px] text-slate-400 font-medium tracking-wide">
+        <p>© 2026 Ultimate God-Life Planner. Designed to accelerate your success.</p>
+    </footer>
+
+    <!-- 알림 메시지 토스트 -->
+    <div id="toast" class="fixed bottom-6 right-6 bg-slate-900 text-white text-xs font-semibold px-4.5 py-3.5 rounded-2xl shadow-xl transform translate-y-20 opacity-0 transition-all duration-300 flex items-center space-x-2.5 z-50 dark:bg-indigo-950 dark:border dark:border-indigo-800">
+        <div class="w-5 h-5 rounded-full bg-indigo-500/20 flex items-center justify-center text-indigo-400">
+            <i class="fa-solid fa-bell text-[10px]"></i>
+        </div>
+        <span id="toast-message">메시지</span>
+    </div>
+
+    <!-- 스크립트 기능 제어 -->
+    <script>
+        // 초기 가이드용 데이터 로드
+        let todos = JSON.parse(localStorage.getItem('godlife_todos')) || [
+            { id: 1, text: '💡 마감일 지정 및 디데이 확인하기 (카드 우측 확인)', category: '업무', priority: 'high', dueDate: new Date(Date.now() + 86400000 * 3).toISOString().split('T')[0], completed: false, subtasks: [] },
+            { id: 2, text: '🏋️‍♂️ 서브 태스크 완료율 100% 채우기 실습하기', category: '건강', priority: 'normal', dueDate: new Date().toISOString().split('T')[0], completed: false, subtasks: [
+                { id: 11, text: '스쿼트 50회 하기', completed: true },
+                { id: 12, text: '가벼운 유산소 런닝 20분', completed: false }
+            ]},
+            { id: 3, text: '🧘 매일 아침 명상하고 하루 집중 준비하기', category: '일상', priority: 'low', dueDate: '', completed: true, subtasks: [] }
+        ];
+
+        let habits = JSON.parse(localStorage.getItem('godlife_habits')) || [
+            { id: 1, name: '🥛 아침 물 한잔 마시기', streak: 3, checkedToday: false },
+            { id: 2, name: '📚 독서 20페이지', streak: 1, checkedToday: false }
+        ];
+
+        let selectedMood = localStorage.getItem('godlife_mood') || 'neutral';
+        let activeTab = 'all';
+
+        // DOM 캐싱
+        const todoForm = document.getElementById('todo-form');
+        const todoInput = document.getElementById('todo-input');
+        const todoCategory = document.getElementById('todo-category');
+        const todoPriority = document.getElementById('todo-priority');
+        const todoDueDate = document.getElementById('todo-duedate');
+        const todoList = document.getElementById('todo-list');
+        const emptyState = document.getElementById('empty-state');
+        const headerDate = document.getElementById('header-date');
+        const searchInput = document.getElementById('search-input');
+        const sortSelect = document.getElementById('sort-select');
+        const dailyJournal = document.getElementById('daily-journal');
+        const saveJournalBtn = document.getElementById('save-journal-btn');
+        const journalStatus = document.getElementById('journal-saved-status');
+
+        // 통계 UI 요소
+        const statsActive = document.getElementById('stats-active');
+        const statsCompleted = document.getElementById('stats-completed');
+        const statsTotal = document.getElementById('stats-total');
+        const progressBarFill = document.getElementById('progress-bar-fill');
+        const progressPercentTxt = document.getElementById('progress-percent-txt');
+
+        // 모달 제어 요소
+        const backupMenuBtn = document.getElementById('backup-menu-btn');
+        const backupModal = document.getElementById('backup-modal');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+        const exportBtn = document.getElementById('export-btn');
+        const importFile = document.getElementById('import-file');
+        const importTriggerBtn = document.getElementById('import-trigger-btn');
+        const resetAllBtn = document.getElementById('reset-all-btn');
+
+        // --- 1. 헤더 날짜 및 인사말 정보 ---
+        function updateDateHeader() {
+            const today = new Date();
+            const format = `${today.getFullYear()}년 ${today.getMonth() + 1}월 ${today.getDate()}일`;
+            const weekdays = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
+            headerDate.textContent = `${format} (${weekdays[today.getDay()]})`;
+        }
+
+        // 디데이 계산 유틸
+        function getDDayString(dueDateStr) {
+            if (!dueDateStr) return '';
+            const today = new Date();
+            today.setHours(0,0,0,0);
+            const target = new Date(dueDateStr);
+            target.setHours(0,0,0,0);
+            
+            const diffTime = target - today;
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            
+            if (diffDays === 0) return 'D-Day 🔥';
+            if (diffDays < 0) return `기한 만료 (${Math.abs(diffDays)}일 경과)`;
+            return `D-${diffDays}`;
+        }
+
+        // --- 2. 라이트/다크 모드 구동 ---
+        function initTheme() {
+            const isDark = localStorage.getItem('theme') === 'dark' || 
+                           (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            document.documentElement.classList.toggle('dark', isDark);
+        }
+
+        document.getElementById('dark-mode-toggle').addEventListener('click', () => {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme', isDark ? 'dark' : 'light');
+            showToast(isDark ? '다크 모드가 활성화되었습니다.' : '라이트 모드가 활성화되었습니다.');
+        });
+
+        // --- 3. 커스텀 토스트 배너 피드백 ---
+        let toastTimeout;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-message');
+            toastMsg.textContent = message;
+            
+            clearTimeout(toastTimeout);
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+            
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // --- 4. 뽀모도로 포커스 집중 타이머 ---
+        let timerInterval;
+        let timerSeconds = 1500; 
+        let isTimerRunning = false;
+        let timerMode = 'work'; 
+
+        const timerDisplay = document.getElementById('timer-display');
+        const timerStart = document.getElementById('timer-start');
+        const timerPause = document.getElementById('timer-pause');
+        const timerReset = document.getElementById('timer-reset');
+        const modeWork = document.getElementById('mode-work');
+        const modeBreak = document.getElementById('mode-break');
+        const timerStatusBadge = document.getElementById('timer-status-badge');
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(timerSeconds / 60).toString().padStart(2, '0');
+            const secs = (timerSeconds % 60).toString().padStart(2, '0');
+            timerDisplay.textContent = `${mins}:${secs}`;
+        }
+
+        function switchTimerMode(mode) {
+            clearInterval(timerInterval);
+            isTimerRunning = false;
+            timerMode = mode;
+            
+            timerStart.classList.remove('hidden');
+            timerPause.classList.add('hidden');
+
+            if (mode === 'work') {
+                timerSeconds = 1500; 
+                timerStatusBadge.textContent = '집중 시간';
+                timerStatusBadge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400 font-semibold';
+                modeWork.className = 'px-3 py-1 text-xs rounded-lg font-bold bg-rose-500 text-white transition';
+                modeBreak.className = 'px-3 py-1 text-xs rounded-lg font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 transition';
+            } else {
+                timerSeconds = 300; 
+                timerStatusBadge.textContent = '휴식 시간';
+                timerStatusBadge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400 font-semibold';
+                modeBreak.className = 'px-3 py-1 text-xs rounded-lg font-bold bg-emerald-500 text-white transition';
+                modeWork.className = 'px-3 py-1 text-xs rounded-lg font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 transition';
+            }
+            updateTimerDisplay();
+        }
+
+        modeWork.addEventListener('click', () => switchTimerMode('work'));
+        modeBreak.addEventListener('click', () => switchTimerMode('break'));
+
+        timerStart.addEventListener('click', () => {
+            if (isTimerRunning) return;
+            isTimerRunning = true;
+            timerStart.classList.add('hidden');
+            timerPause.classList.remove('hidden');
+
+            timerInterval = setInterval(() => {
+                if (timerSeconds > 0) {
+                    timerSeconds--;
+                    updateTimerDisplay();
+                } else {
+                    clearInterval(timerInterval);
+                    isTimerRunning = false;
+                    timerStart.classList.remove('hidden');
+                    timerPause.classList.add('hidden');
+                    
+                    showToast(timerMode === 'work' ? '집중 세션이 완료되었습니다! 5분간 휴식을 취하세요 ☕' : '휴식 시간이 완료되었습니다! 다시 힘차게 달려봅시다 🔥');
+                    switchTimerMode(timerMode === 'work' ? 'break' : 'work');
+                }
+            }, 1000);
+        });
+
+        timerPause.addEventListener('click', () => {
+            clearInterval(timerInterval);
+            isTimerRunning = false;
+            timerStart.classList.remove('hidden');
+            timerPause.classList.add('hidden');
+        });
+
+        timerReset.addEventListener('click', () => {
+            switchTimerMode(timerMode);
+        });
+
+        // --- 5. 데이터 저장 및 통계 대시보드 갱신 ---
+        function saveData() {
+            localStorage.setItem('godlife_todos', JSON.stringify(todos));
+            localStorage.setItem('godlife_habits', JSON.stringify(habits));
+            updateStats();
+        }
+
+        function updateStats() {
+            const total = todos.length;
+            const completed = todos.filter(t => t.completed).length;
+            const active = total - completed;
+
+            statsActive.textContent = active;
+            statsCompleted.textContent = completed;
+            statsTotal.textContent = total;
+
+            let percentage = 0;
+            if (total > 0) {
+                percentage = Math.round((completed / total) * 100);
+            }
+            progressPercentTxt.textContent = `${percentage}%`;
+            progressBarFill.style.width = `${percentage}%`;
+        }
+
+        // --- 6. 데일리 해빗 루틴 시스템 ---
+        function renderHabits() {
+            const habitsList = document.getElementById('habits-list');
+            habitsList.innerHTML = '';
+
+            habits.forEach(habit => {
+                const item = document.createElement('div');
+                item.className = 'flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800 transition-all';
+                
+                item.innerHTML = `
+                    <div class="flex items-center space-x-3">
+                        <button onclick="toggleHabit(${habit.id})" class="w-8 h-8 rounded-xl flex items-center justify-center transition-all ${habit.checkedToday ? 'bg-indigo-600 text-white shadow-md shadow-indigo-500/10' : 'bg-slate-200/50 dark:bg-slate-800 text-slate-400 hover:text-indigo-600'}">
+                            <i class="fa-solid fa-circle-check text-sm"></i>
+                        </button>
+                        <div class="flex flex-col">
+                            <span class="text-xs font-semibold dark:text-white ${habit.checkedToday ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-700'}">${habit.name}</span>
+                            <span class="text-[10px] text-indigo-500 font-bold mt-0.5">🔥 ${habit.streak}일 연속 달성 중</span>
+                        </div>
+                    </div>
+                    <button onclick="deleteHabit(${habit.id})" class="text-slate-400 hover:text-rose-500 transition px-2">
+                        <i class="fa-solid fa-trash-can text-xs"></i>
+                    </button>
+                `;
+                habitsList.appendChild(item);
+            });
+        }
+
+        window.toggleHabit = function(id) {
+            habits = habits.map(h => {
+                if (h.id === id) {
+                    const nextChecked = !h.checkedToday;
+                    return {
+                        ...h,
+                        checkedToday: nextChecked,
+                        streak: nextChecked ? h.streak + 1 : Math.max(0, h.streak - 1)
+                    };
+                }
+                return h;
+            });
+            saveData();
+            renderHabits();
+            showToast('일일 루틴 도장을 꾹 찍었습니다! 대단해요 👍');
+        };
+
+        window.deleteHabit = function(id) {
+            habits = habits.filter(h => h.id !== id);
+            saveData();
+            renderHabits();
+            showToast('루틴 항목이 목록에서 제외되었습니다.');
+        };
+
+        document.getElementById('add-habit-btn').addEventListener('click', () => {
+            const name = prompt('매일매일 실천할 당신의 핵심 약속을 추가하세요!\n(예시: 영양제 챙겨먹기, 일본어 한 편 공부, 플랭크 2분)');
+            if (name && name.trim()) {
+                const newHabit = {
+                    id: Date.now(),
+                    name: name.trim(),
+                    streak: 0,
+                    checkedToday: false
+                };
+                habits.push(newHabit);
+                saveData();
+                renderHabits();
+                showToast('성장 약속 습관이 추가되었습니다.');
+            }
+        });
+
+        // --- 7. 할 일 생성 처리 ---
+        todoForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const text = todoInput.value.trim();
+            if (!text) return;
+
+            const newTodo = {
+                id: Date.now(),
+                text: text,
+                category: todoCategory.value,
+                priority: todoPriority.value,
+                dueDate: todoDueDate.value,
+                completed: false,
+                subtasks: []
+            };
+
+            todos.unshift(newTodo);
+            saveData();
+            renderTodos();
+
+            todoInput.value = '';
+            todoDueDate.value = '';
+            showToast('새로운 투두 아이템을 안전하게 기록했습니다!');
+        });
+
+        // --- 8. 서브 태스크(세부 할 일) 제어 ---
+        window.addSubtask = function(todoId) {
+            const input = document.getElementById(`subtask-input-${todoId}`);
+            const text = input.value.trim();
+            
+            if (!text) return;
+
+            todos = todos.map(todo => {
+                if (todo.id === todoId) {
+                    return {
+                        ...todo,
+                        subtasks: [...todo.subtasks, { id: Date.now(), text: text, completed: false }]
+                    };
+                }
+                return todo;
+            });
+
+            saveData();
+            renderTodos();
+            showToast('디테일한 세부 액션 플랜을 추가했습니다.');
+        };
+
+        window.toggleSubtask = function(todoId, subtaskId) {
+            todos = todos.map(todo => {
+                if (todo.id === todoId) {
+                    const nextSubtasks = todo.subtasks.map(sub => {
+                        if (sub.id === subtaskId) {
+                            return { ...sub, completed: !sub.completed };
+                        }
+                        return sub;
+                    });
+                    return { ...todo, subtasks: nextSubtasks };
+                }
+                return todo;
+            });
+            saveData();
+            renderTodos();
+        };
+
+        window.deleteSubtask = function(todoId, subtaskId) {
+            todos = todos.map(todo => {
+                if (todo.id === todoId) {
+                    return {
+                        ...todo,
+                        subtasks: todo.subtasks.filter(sub => sub.id !== subtaskId)
+                    };
+                }
+                return todo;
+            });
+            saveData();
+            renderTodos();
+            showToast('세부 계획이 제거되었습니다.');
+        };
+
+        // --- 9. 스마트 투두 리스트 렌더링 ---
+        function renderTodos() {
+            let filtered = todos;
+
+            // 탭 상태 기준 분류
+            if (activeTab === 'active') {
+                filtered = filtered.filter(t => !t.completed);
+            } else if (activeTab === 'completed') {
+                filtered = filtered.filter(t => t.completed);
+            }
+
+            // 실시간 텍스트 검색 분류
+            const query = searchInput.value.trim().toLowerCase();
+            if (query) {
+                filtered = filtered.filter(t => t.text.toLowerCase().includes(query) || t.category.toLowerCase().includes(query));
+            }
+
+            // 정렬 처리
+            const sortBy = sortSelect.value;
+            filtered.sort((a, b) => {
+                if (sortBy === 'dueDate') {
+                    if (!a.dueDate) return 1;
+                    if (!b.dueDate) return -1;
+                    return new Date(a.dueDate) - new Date(b.dueDate);
+                } else if (sortBy === 'priority') {
+                    const priorityWeight = { high: 3, normal: 2, low: 1 };
+                    return priorityWeight[b.priority] - priorityWeight[a.priority];
+                } else if (sortBy === 'created') {
+                    return b.id - a.id;
+                }
+                return 0;
+            });
+
+            todoList.innerHTML = '';
+
+            if (filtered.length === 0) {
+                todoList.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            todoList.classList.remove('hidden');
+            emptyState.classList.add('hidden');
+
+            filtered.forEach(todo => {
+                const dDay = getDDayString(todo.dueDate);
+                
+                let priorityClass = '';
+                let priorityText = '';
+                if (todo.priority === 'high') {
+                    priorityClass = 'bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400';
+                    priorityText = '높음 🔥';
+                } else if (todo.priority === 'normal') {
+                    priorityClass = 'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/40 dark:text-indigo-400';
+                    priorityText = '보통 ⚡';
+                } else {
+                    priorityClass = 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400';
+                    priorityText = '낮음 💤';
+                }
+
+                let catBadge = '';
+                if (todo.category === '업무') catBadge = 'bg-blue-100 text-blue-700 dark:bg-blue-950/50 dark:text-blue-400';
+                else if (todo.category === '공부') catBadge = 'bg-purple-100 text-purple-700 dark:bg-purple-950/50 dark:text-purple-400';
+                else if (todo.category === '일상') catBadge = 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-400';
+                else if (todo.category === '건강') catBadge = 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400';
+                else if (todo.category === '쇼핑') catBadge = 'bg-pink-100 text-pink-700 dark:bg-pink-950/50 dark:text-pink-400';
+
+                const totalSub = todo.subtasks.length;
+                const doneSub = todo.subtasks.filter(s => s.completed).length;
+                const subPct = totalSub > 0 ? Math.round((doneSub / totalSub) * 100) : 0;
+
+                const card = document.createElement('li');
+                card.className = `p-5 rounded-2xl border border-slate-100 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/10 hover:shadow-sm hover:border-indigo-100 dark:hover:border-indigo-950 transition-all ${todo.completed ? 'opacity-65' : ''}`;
+                
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="flex items-start space-x-3.5 flex-grow min-w-0">
+                            <button onclick="toggleTodo(${todo.id})" class="mt-1 flex-shrink-0 w-6 h-6 rounded-lg border-2 flex items-center justify-center transition ${todo.completed ? 'bg-indigo-600 border-indigo-600 text-white animate-bounce' : 'border-slate-300 dark:border-slate-600 hover:border-indigo-500 bg-white dark:bg-slate-900'}">
+                                ${todo.completed ? '<i class="fa-solid fa-check text-xs"></i>' : ''}
+                            </button>
+                            
+                            <div class="flex-grow min-w-0">
+                                <p class="text-sm font-semibold break-words dark:text-white ${todo.completed ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-700'}">
+                                    ${todo.text}
+                                </p>
+                                
+                                <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                                    <span class="px-2 py-0.5 text-[9px] font-bold rounded-md ${catBadge}">${todo.category}</span>
+                                    <span class="px-2 py-0.5 text-[9px] font-bold rounded-md ${priorityClass}">${priorityText}</span>
+                                    ${todo.dueDate ? `<span class="px-2 py-0.5 text-[9px] bg-amber-50 text-amber-600 dark:bg-amber-950/30 dark:text-amber-400 font-bold rounded-md"><i class="fa-regular fa-calendar-check mr-1"></i>${todo.dueDate} (${dDay})</span>` : ''}
+                                </div>
+                            </div>
+                        </div>
+
+                        <button onclick="deleteTodo(${todo.id})" class="w-8 h-8 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/20 flex items-center justify-center transition-colors">
+                            <i class="fa-solid fa-trash-can text-sm"></i>
+                        </button>
+                    </div>
+
+                    <div class="mt-4 pt-3.5 border-t border-dashed border-slate-200 dark:border-slate-800">
+                        ${totalSub > 0 ? `
+                        <div class="flex items-center justify-between text-[10px] text-slate-400 font-semibold mb-1.5">
+                            <span>하위 목록 (${doneSub}/${totalSub})</span>
+                            <span>${subPct}%</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-200/50 dark:bg-slate-800 rounded-full overflow-hidden mb-3">
+                            <div class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: ${subPct}%"></div>
+                        </div>
+                        ` : ''}
+
+                        <div class="space-y-1.5" id="subtasks-container-${todo.id}">
+                            ${todo.subtasks.map(sub => `
+                                <div class="flex items-center justify-between bg-white dark:bg-slate-900/40 p-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
+                                    <div class="flex items-center space-x-2.5 flex-grow min-w-0">
+                                        <button onclick="toggleSubtask(${todo.id}, ${sub.id})" class="w-4 h-4 rounded border flex items-center justify-center transition-all ${sub.completed ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 dark:border-slate-700 bg-white' }">
+                                            ${sub.completed ? '<i class="fa-solid fa-check text-[8px]"></i>' : ''}
+                                        </button>
+                                        <span class="text-xs break-all dark:text-slate-300 ${sub.completed ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-600'}">${sub.text}</span>
+                                    </div>
+                                    <button onclick="deleteSubtask(${todo.id}, ${sub.id})" class="text-slate-300 hover:text-rose-500 transition px-1.5">
+                                        <i class="fa-solid fa-xmark text-[10px]"></i>
+                                    </button>
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        <div class="flex items-center mt-3 gap-2">
+                            <input type="text" id="subtask-input-${todo.id}" placeholder="세부 단계를 추가해 보세요..." 
+                                   class="flex-grow text-xs px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 dark:text-white focus:outline-none">
+                            <button onclick="addSubtask(${todo.id})" class="px-3 py-2 text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-xl hover:bg-indigo-50 dark:hover:bg-indigo-950/30 hover:text-indigo-600 transition">
+                                등록
+                            </button>
+                        </div>
+                    </div>
+                `;
+                todoList.appendChild(card);
+            });
+        }
+
+        window.toggleTodo = function(id) {
+            todos = todos.map(todo => {
+                if (todo.id === id) {
+                    const nextState = !todo.completed;
+                    showToast(nextState ? '미션 클리어! 기가 막힌 추진력입니다 🎉' : '미션 진행 상태로 다시 복구되었습니다.');
+                    return { ...todo, completed: nextState };
+                }
+                return todo;
+            });
+            saveData();
+            renderTodos();
+        };
+
+        window.deleteTodo = function(id) {
+            todos = todos.filter(t => t.id !== id);
+            saveData();
+            renderTodos();
+            showToast('태스크 일정이 성공적으로 파기되었습니다.');
+        };
+
+        // --- 10. 검색 및 탭 필터 이벤트 위임 ---
+        searchInput.addEventListener('input', renderTodos);
+        sortSelect.addEventListener('change', renderTodos);
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => {
+                    b.className = 'tab-btn text-xs font-bold px-3.5 py-2 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
+                });
+                btn.className = 'tab-btn text-xs font-bold px-3.5 py-2 rounded-xl transition bg-indigo-600 text-white shadow-md shadow-indigo-500/10';
+                activeTab = btn.dataset.tab;
+                renderTodos();
+            });
+        });
+
+        // --- 11. 무드 아카이빙 및 일일 성찰 기록부 ---
+        const moodButtons = document.querySelectorAll('.mood-btn');
+        moodButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                moodButtons.forEach(b => b.classList.remove('bg-slate-100', 'dark:bg-slate-800', 'scale-110'));
+                btn.classList.add('bg-slate-100', 'dark:bg-slate-800', 'scale-110');
+                selectedMood = btn.dataset.mood;
+                localStorage.setItem('godlife_mood', selectedMood);
+                showToast(`오늘 하루 상태를 '${btn.title}' 스티커로 기록 완료!`);
+            });
+        });
+
+        function loadJournal() {
+            dailyJournal.value = localStorage.getItem('godlife_journal_text') || '';
+            const savedTime = localStorage.getItem('godlife_journal_saved_time');
+            if (savedTime) {
+                journalStatus.textContent = `마지막 보관: ${savedTime}`;
+            }
+
+            moodButtons.forEach(b => {
+                if (b.dataset.mood === selectedMood) {
+                    b.classList.add('bg-slate-100', 'dark:bg-slate-800', 'scale-110');
+                } else {
+                    b.classList.remove('bg-slate-100', 'dark:bg-slate-800', 'scale-110');
+                }
+            });
+        }
+
+        saveJournalBtn.addEventListener('click', () => {
+            const text = dailyJournal.value.trim();
+            localStorage.setItem('godlife_journal_text', text);
+            
+            const now = new Date();
+            const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`;
+            localStorage.setItem('godlife_journal_saved_time', timeStr);
+            
+            journalStatus.textContent = `마지막 보관: ${timeStr}`;
+            showToast('오늘 기록한 소중한 성찰록이 브라우저 스토리지에 아카이빙되었습니다.');
+        });
+
+        // --- 12. 백업/데이터 입출력 모달 컨트롤 ---
+        backupMenuBtn.addEventListener('click', () => {
+            backupModal.classList.remove('hidden');
+        });
+
+        closeModalBtn.addEventListener('click', () => {
+            backupModal.classList.add('hidden');
+        });
+
+        backupModal.addEventListener('click', (e) => {
+            if (e.target === backupModal) {
+                backupModal.classList.add('hidden');
+            }
+        });
+
+        // 백업 추출
+        exportBtn.addEventListener('click', () => {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify({
+                todos,
+                habits,
+                selectedMood,
+                journalText: localStorage.getItem('godlife_journal_text') || ''
+            }));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `godlife_planner_backup_${new Date().toISOString().split('T')[0]}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+            showToast('데이터 백업 JSON 파일이 내보내기 되었습니다.');
+        });
+
+        // 데이터 복원
+        importTriggerBtn.addEventListener('click', () => {
+            importFile.click();
+        });
+
+        importFile.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                try {
+                    const parsed = JSON.parse(evt.target.result);
+                    if (parsed.todos && parsed.habits) {
+                        todos = parsed.todos;
+                        habits = parsed.habits;
+                        selectedMood = parsed.selectedMood || 'neutral';
+                        localStorage.setItem('godlife_journal_text', parsed.journalText || '');
+                        localStorage.setItem('godlife_mood', selectedMood);
+                        
+                        saveData();
+                        loadJournal();
+                        renderTodos();
+                        renderHabits();
+                        backupModal.classList.add('hidden');
+                        showToast('플래너의 데이터가 성공적으로 백업 복원되었습니다! 🔄');
+                    } else {
+                        throw new Error('데이터 포맷이 이상합니다.');
+                    }
+                } catch (err) {
+                    showToast('데이터를 읽어오는 과정에서 에러가 발생했습니다.');
+                }
+            };
+            reader.readAsText(file);
+        });
+
+        // 데이터 리셋
+        resetAllBtn.addEventListener('click', () => {
+            if (confirm('스토리지의 모든 데이터가 청소되고, 기본 샘플로 돌아갑니다. 진행하시겠습니까?')) {
+                localStorage.clear();
+                location.reload();
+            }
+        });
+
+        // --- 13. 최초 구동 바인딩 ---
+        window.onload = function() {
+            updateDateHeader();
+            initTheme();
+            updateStats();
+            renderHabits();
+            renderTodos();
+            loadJournal();
+            switchTimerMode('work'); 
+        };
+    </script>
+</body>
+</html>
